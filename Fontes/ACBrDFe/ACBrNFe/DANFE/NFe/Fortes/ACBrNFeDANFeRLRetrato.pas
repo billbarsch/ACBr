@@ -582,6 +582,7 @@ type
     RLLabel44: TRLLabel;
     RLLabel45: TRLLabel;
     RLDraw40: TRLDraw;
+    RLLabel10: TRLLabel;
     RLLquadroEntregaNome: TRLLabel;
     RLLquadroEntregaDocumento: TRLLabel;
     RLLquadroEntregaIE: TRLLabel;
@@ -696,6 +697,7 @@ type
     rliPagamentoReal2: TRLDraw;
     rliPagamentoReal3: TRLDraw;
     rllDocumento3: TRLLabel;
+    rlBarraiCanhoto4: TRLDraw;
 
     procedure rlbContinuacaoInformacoesComplementaresBeforePrint(
       Sender: TObject; var PrintIt: Boolean);
@@ -753,7 +755,7 @@ uses
   ACBrNFeDANFeRLClass, ACBrDFeUtil, ACBrValidador,
   ACBrUtil.Base, ACBrUtil.Strings, ACBrUtil.DateTime,
   ACBrDFeDANFeReport, ACBrDFeReportFortes,
-  ACBrNFe.Classes, pcnConversaoNFe, ACBrNFe;
+  ACBrNFe.Classes, ACBrNFe.Conversao, ACBrNFe;
 
 {$IfNDef FPC}
  {$R *.dfm}
@@ -1243,7 +1245,7 @@ begin
         FRecebemoDe := rllRecebemosDe.Caption;
 
       rllRecebemosDe.Caption := Format (FRecebemoDe, [ XNome ]);
-      rllCNPJ.Caption := FormatarCNPJ(CNPJCPF );
+      rllCNPJ.Caption := FormatarCNPJouCPF(CNPJCPF );
       rllInscrEstSubst.caption := IEST;
       rllInscricaoEstadual.Caption := IE;
       rlmEmitente.Lines.Text   := XNome;
@@ -2247,11 +2249,16 @@ begin
   RLBarraBarcode.Top            := rlBarraiCanhoto1.Top + 3;
 
   rlBarraiCanhoto1.Width        := rlBarraiCanhoto.Width;
-  rlBarraiCanhoto2.Top          := rlBarraiCanhoto1.Top;
+  rlBarraiCanhoto2.Top          := RLBarraResumo.top + 10;
+  rlBarraiCanhoto4.Top          := RLBarraResumo.top + 10;
   rlBarraiCanhoto2.Height       := (rlBarraiCanhoto.Top + rlBarraiCanhoto.Height) - rlBarraiCanhoto1.Top;
-  rlBarraiCanhoto3.Height       := (rlBarraiCanhoto.Top + rlBarraiCanhoto.Height) - rlBarraiCanhoto3.Top;
+  rlBarraiCanhoto4.Height       := (rlBarraiCanhoto.Top + rlBarraiCanhoto.Height) - rlBarraiCanhoto1.Top;
+  rlBarraiCanhoto3.Height       := rlBarraiCanhoto1.Top ;//(rlBarraiCanhoto.Top + rlBarraiCanhoto.Height) - rlBarraiCanhoto3.Top;
 
-  RLBarraBarcode.Left           := rlBarraiCanhoto3.Left + 3;
+  RLBarraBarcode.Left           := rlbCodigoBarras.Left;
+  RLBarraBarcode.Width          := 367;
+  RLBarraBarcode.AutoSize       := false;
+  RLBarraBarcode.Alignment      := taCenter;
 
   rllBarraNFe.Top               := lIAlimento;
   rllBarraNFe.Left              := lIAlibarra - 80;

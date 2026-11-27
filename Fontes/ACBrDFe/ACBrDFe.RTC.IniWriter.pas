@@ -50,6 +50,8 @@ type
   private
     FtpNFDebito: TtpNFDebito;
     FModelosDFe: TModelosDFe;
+    FpRedutor: Double;
+    FtpEnteGov: TtpEnteGov;
 
   public
     // Usado pela maioria dos DF-e
@@ -67,9 +69,15 @@ type
     procedure Gerar_IBSCBSNFAg(AINIRec: TMemIniFile; IBSCBS: TIBSCBS; Idx1, Idx2: Integer);
     procedure Gerar_IBSCBSNFCom(AINIRec: TMemIniFile; IBSCBS: TIBSCBS; Idx1, Idx2: Integer);
     procedure Gerar_IBSCBSNFe(AINIRec: TMemIniFile; IBSCBS: TIBSCBS; Idx1, Idx2: Integer);
+    procedure Gerar_IBSCBSNFeABI(AINIRec: TMemIniFile; IBSCBS: TIBSCBS; Idx1, Idx2: Integer);
     procedure Gerar_IBSCBSNFGas(AINIRec: TMemIniFile; IBSCBS: TIBSCBS; Idx1, Idx2: Integer);
 
     procedure Gerar_gIBSCBS(AINIRec: TMemIniFile; gIBSCBS: TgIBSCBS; Idx1, Idx2: Integer);
+    procedure Gerar_gIBSCBSNFeABI(AINIRec: TMemIniFile; gIBSCBS: TgIBSCBS; Idx1, Idx2: Integer);
+
+    procedure Gerar_gTribSN(AINIRec: TMemIniFile; gTribSN: TTribSN; Idx1, Idx2: Integer);
+    procedure Gerar_gIBSSN(AINIRec: TMemIniFile; gIBSSN: TgIBSSN; Idx1, Idx2: Integer);
+    procedure Gerar_gCBSSN(AINIRec: TMemIniFile; gCBSSN: TgCBSSN; Idx1, Idx2: Integer);
 
     procedure Gerar_gIBSUF(AINIRec: TMemIniFile; gIBSUF: TgIBSUFValores; Idx1, Idx2: Integer);
     procedure Gerar_gIBSMun(AINIRec: TMemIniFile; gIBSMun: TgIBSMunValores; Idx1, Idx2: Integer);
@@ -91,8 +99,12 @@ type
     procedure Gerar_gIBSMunTot(AINIRec: TMemIniFile; gIBSMunTot: TgIBSMunTot);
     procedure Gerar_gCBSTot(AINIRec: TMemIniFile; gCBS: TgCBS);
     procedure Gerar_gEstornoCredTot(AINIRec: TMemIniFile; gEstornoCred: TgEstornoCred);
+    procedure Gerar_gTribSNTot(AINIRec: TMemIniFile; gTribSN: TgTribSN);
 
     procedure Gerar_pgtoVinc(AINIRec: TMemIniFile; pgto: TpgtoCollection);
+
+    procedure Gerar_gIBSCBSSemProcJur(AINIRec: TMemIniFile; gIBSCBS: TgIBSCBSSemProcJud;
+      Idx1, Idx2: Integer);
 
     // Usado pela NF-e
     procedure Gerar_gCompraGov(AINIRec: TMemIniFile; gCompraGov: TgCompraGov);
@@ -158,7 +170,10 @@ var
 begin
   sSecao := 'gCompraGov';
 
-  if (gCompraGov.pRedutor > 0) then
+  FpRedutor := gCompraGov.pRedutor;
+  FtpEnteGov := gCompraGov.tpEnteGov;
+
+  if (FpRedutor > 0) then
   begin
     AINIRec.WriteString(sSecao, 'tpEnteGov', tpEnteGovToStr(gCompraGov.tpEnteGov));
     AINIRec.WriteFloat(sSecao, 'pRedutor', gCompraGov.pRedutor);
@@ -218,16 +233,16 @@ procedure TDFeRTCIniWriter.Gerar_IBSCBS(AINIRec: TMemIniFile; IBSCBS: TIBSCBS; I
 var
   sSecao: string;
 begin
-  if (IBSCBS.gIBSCBS.vBC > 0) then
+  if (IBSCBS.CST <> cstNenhum) and (IBSCBS.cClassTrib <> '') then
   begin
     if Idx1 = -1 then
       sSecao := 'IBSCBS'
     else
     begin
       if Idx2 = -1 then
-        sSecao := 'IBSCBS' + IntToStrZero(Idx1, 3)
+        sSecao := 'IBSCBS' + IntToStrZero(Idx1 + 1, 3)
       else
-        sSecao := 'IBSCBS' + IntToStrZero(Idx1, 2) + IntToStrZero(Idx2, 3);
+        sSecao := 'IBSCBS' + IntToStrZero(Idx1 + 1, 2) + IntToStrZero(Idx2 + 1, 3);
     end;
 
     AINIRec.WriteString(sSecao, 'CST', CSTIBSCBSToStr(IBSCBS.CST));
@@ -256,18 +271,22 @@ begin
       mdfNFGas:
         Gerar_IBSCBSNFGas(AINIRec, IBSCBS, Idx1, Idx2);
     end;
-  end;
 
-  if (IBSCBS.gEstornoCred.vIBSEstCred > 0) or (IBSCBS.gEstornoCred.vCBSEstCred > 0) or
-     ((ModelosDFe = mdfNFe) and (tpNFDebito = tdPerdaEmEstoque)) then
-    Gerar_gEstornoCred(AINIRec, IBSCBS.gEstornoCred, Idx1, Idx2);
+    if ModelosDFe in [mdfBPe, mdfBPeTM, mdfBPeTA, mdfCTe, mdfCTeOS, mdfCTeSimp,
+                      mdfGTVe, mdfNFAg, mdfNFCom, mdfNFe, mdfNFCe] then
+      Gerar_gTribSN(AINIRec, IBSCBS.gTribSN, Idx1, Idx2);
 
-  if ModelosDFe = mdfNFe then
-  begin
-    if (IBSCBS.gCredPresOper.cCredPres <> cpNenhum) then
-      Gerar_gCredPresOper(AINIRec, IBSCBS.gCredPresOper, Idx1)
-    else if (IBSCBS.gCredPresIBSZFM.tpCredPresIBSZFM <> tcpNenhum) then
-      Gerar_gCredPresIBSZFM(AINIRec, IBSCBS.gCredPresIBSZFM, Idx1);
+    if (IBSCBS.gEstornoCred.vIBSEstCred > 0) or (IBSCBS.gEstornoCred.vCBSEstCred > 0) or
+       ((ModelosDFe = mdfNFe) and (tpNFDebito = tdPerdaEmEstoque)) then
+      Gerar_gEstornoCred(AINIRec, IBSCBS.gEstornoCred, Idx1, Idx2);
+
+    if ModelosDFe = mdfNFe then
+    begin
+      if (IBSCBS.gCredPresOper.cCredPres <> cpNenhum) then
+        Gerar_gCredPresOper(AINIRec, IBSCBS.gCredPresOper, Idx1)
+      else if (IBSCBS.gCredPresIBSZFM.tpCredPresIBSZFM <> tcpNenhum) then
+        Gerar_gCredPresIBSZFM(AINIRec, IBSCBS.gCredPresIBSZFM, Idx1);
+    end;
   end;
 end;
 
@@ -362,6 +381,13 @@ begin
   end;
 end;
 
+procedure TDFeRTCIniWriter.Gerar_IBSCBSNFeABI(AINIRec: TMemIniFile;
+  IBSCBS: TIBSCBS; Idx1, Idx2: Integer);
+begin
+  if IBSCBS.CST in [cst200, cst220, cst221] then
+    Gerar_gIBSCBSNFeABI(AINIRec, IBSCBS.gIBSCBS, Idx1, Idx2);
+end;
+
 procedure TDFeRTCIniWriter.Gerar_IBSCBSNFGas(AINIRec: TMemIniFile;
   IBSCBS: TIBSCBS; Idx1, Idx2: Integer);
 begin
@@ -378,9 +404,9 @@ begin
   else
   begin
     if Idx2 = -1 then
-      sSecao := 'gIBSCBS' + IntToStrZero(Idx1, 3)
+      sSecao := 'gIBSCBS' + IntToStrZero(Idx1 + 1, 3)
     else
-     sSecao := 'gIBSCBS' + IntToStrZero(Idx1, 2) + IntToStrZero(Idx2, 3);
+     sSecao := 'gIBSCBS' + IntToStrZero(Idx1 + 1, 2) + IntToStrZero(Idx2 + 1, 3);
   end;
 
   AINIRec.WriteFloat(sSecao, 'vBC', gIBSCBS.vBC);
@@ -394,8 +420,87 @@ begin
   if gIBSCBS.gTribRegular.vTribRegIBSUF > 0 then
     Gerar_gTribRegular(AINIRec, gIBSCBS.gTribRegular, Idx1, Idx2);
 
+  if (FpRedutor > 0) and (FtpEnteGov <> tcgNenhum) then
+    Gerar_gTribCompraGov(AINIRec, gIBSCBS.gTribCompraGov, Idx1, Idx2);
+end;
+
+procedure TDFeRTCIniWriter.Gerar_gIBSCBSNFeABI(AINIRec: TMemIniFile;
+  gIBSCBS: TgIBSCBS; Idx1, Idx2: Integer);
+var
+  sSecao: string;
+begin
+  if Idx1 = -1 then
+    sSecao := 'gIBSCBS'
+  else
+  begin
+    if Idx2 = -1 then
+      sSecao := 'gIBSCBS' + IntToStrZero(Idx1 + 1, 3)
+    else
+     sSecao := 'gIBSCBS' + IntToStrZero(Idx1 + 1, 2) + IntToStrZero(Idx2 + 1, 3);
+  end;
+
+  AINIRec.WriteFloat(sSecao, 'vOperacIndiv', gIBSCBS.vOperacIndiv);
+  AINIRec.WriteFloat(sSecao, 'vTornaIndiv', gIBSCBS.vTornaIndiv);
+  AINIRec.WriteFloat(sSecao, 'vRedAjusteIndiv', gIBSCBS.vRedAjusteIndiv);
+  AINIRec.WriteFloat(sSecao, 'vRedSocialIndiv', gIBSCBS.vRedSocialIndiv);
+
+  AINIRec.WriteFloat(sSecao, 'vBC', gIBSCBS.vBC);
+
+  Gerar_gIBSUF(AINIRec, gIBSCBS.gIBSUF, Idx1, Idx2);
+  Gerar_gIBSMun(AINIRec, gIBSCBS.gIBSMun, Idx1, Idx2);
+  Gerar_gCBS(AINIRec, gIBSCBS.gCBS, Idx1, Idx2);
+
   if gIBSCBS.gTribCompraGov.pAliqIBSUF > 0 then
     Gerar_gTribCompraGov(AINIRec, gIBSCBS.gTribCompraGov, Idx1, Idx2);
+end;
+
+procedure TDFeRTCIniWriter.Gerar_gTribSN(AINIRec: TMemIniFile; gTribSN: TTribSN;
+  Idx1, Idx2: Integer);
+begin
+  if (gTribSN.gIBSSN.pIBSSN > 0) or (gTribSN.gIBSSN.vIBSSN > 0) or
+     (gTribSN.gCBSSN.pCBSSN > 0) or (gTribSN.gCBSSN.vCBSSN > 0) then
+  begin
+    Gerar_gIBSSN(AINIRec, gTribSN.gIBSSN, Idx1, Idx2);
+    Gerar_gCBSSN(AINIRec, gTribSN.gCBSSN, Idx1, Idx2);
+  end;
+end;
+
+procedure TDFeRTCIniWriter.Gerar_gIBSSN(AINIRec: TMemIniFile; gIBSSN: TgIBSSN;
+  Idx1, Idx2: Integer);
+var
+  sSecao: string;
+begin
+  if Idx1 = -1 then
+    sSecao := 'gIBSSN'
+  else
+  begin
+    if Idx2 = -1 then
+      sSecao := 'gIBSSN' + IntToStrZero(Idx1 + 1, 3)
+    else
+      sSecao := 'gIBSSN' + IntToStrZero(Idx1 + 1, 2) + IntToStrZero(Idx2 + 1, 3);
+  end;
+
+  AINIRec.WriteFloat(sSecao, 'pIBSSN', gIBSSN.pIBSSN);
+  AINIRec.WriteFloat(sSecao, 'vIBSSN', gIBSSN.vIBSSN);
+end;
+
+procedure TDFeRTCIniWriter.Gerar_gCBSSN(AINIRec: TMemIniFile; gCBSSN: TgCBSSN;
+  Idx1, Idx2: Integer);
+var
+  sSecao: string;
+begin
+  if Idx1 = -1 then
+    sSecao := 'gCBSSN'
+  else
+  begin
+    if Idx2 = -1 then
+      sSecao := 'gCBSSN' + IntToStrZero(Idx1 + 1, 3)
+    else
+      sSecao := 'gCBSSN' + IntToStrZero(Idx1 + 1, 2) + IntToStrZero(Idx2 + 1, 3);
+  end;
+
+  AINIRec.WriteFloat(sSecao, 'pCBSSN', gCBSSN.pCBSSN);
+  AINIRec.WriteFloat(sSecao, 'vCBSSN', gCBSSN.vCBSSN);
 end;
 
 procedure TDFeRTCIniWriter.Gerar_gIBSUF(AINIRec: TMemIniFile;
@@ -408,19 +513,25 @@ begin
   else
   begin
     if Idx2 = -1 then
-      sSecao := 'gIBSUF' + IntToStrZero(Idx1, 3)
+      sSecao := 'gIBSUF' + IntToStrZero(Idx1 + 1, 3)
     else
-      sSecao := 'gIBSUF' + IntToStrZero(Idx1, 2) + IntToStrZero(Idx2, 3);
+      sSecao := 'gIBSUF' + IntToStrZero(Idx1 + 1, 2) + IntToStrZero(Idx2 + 1, 3);
   end;
 
   AINIRec.WriteFloat(sSecao, 'pIBSUF', gIBSUF.pIBSUF);
   AINIRec.WriteFloat(sSecao, 'vIBSUF', gIBSUF.vIBSUF);
 
-  AINIRec.WriteFloat(sSecao, 'pDif', gIBSUF.gDif.pDif);
-  AINIRec.WriteFloat(sSecao, 'vDif', gIBSUF.gDif.vDif);
+  if (gIBSUF.gDif.pDif > 0) and (ModelosDFe <> mdfNFeABI) then
+  begin
+    AINIRec.WriteFloat(sSecao, 'pDif', gIBSUF.gDif.pDif);
+    AINIRec.WriteFloat(sSecao, 'vDif', gIBSUF.gDif.vDif);
+  end;
 
-  AINIRec.WriteFloat(sSecao, 'pDevTrib', gIBSUF.gDevTrib.pDevTrib);
-  AINIRec.WriteFloat(sSecao, 'vDevTrib', gIBSUF.gDevTrib.vDevTrib);
+  if (gIBSUF.gDevTrib.vDevTrib > 0) and (ModelosDFe <> mdfNFeABI) then
+  begin
+    AINIRec.WriteFloat(sSecao, 'pDevTrib', gIBSUF.gDevTrib.pDevTrib);
+    AINIRec.WriteFloat(sSecao, 'vDevTrib', gIBSUF.gDevTrib.vDevTrib);
+  end;
 
   AINIRec.WriteFloat(sSecao, 'pRedAliq', gIBSUF.gRed.pRedAliq);
   AINIRec.WriteFloat(sSecao, 'pAliqEfet', gIBSUF.gRed.pAliqEfet);
@@ -436,18 +547,25 @@ begin
   else
   begin
     if Idx2 = -1 then
-      sSecao := 'gIBSMun' + IntToStrZero(Idx1, 3)
+      sSecao := 'gIBSMun' + IntToStrZero(Idx1 + 1, 3)
     else
-      sSecao := 'gIBSMun' + IntToStrZero(Idx1, 2) + IntToStrZero(Idx2, 3);
+      sSecao := 'gIBSMun' + IntToStrZero(Idx1 + 1, 2) + IntToStrZero(Idx2 + 1, 3);
   end;
 
   AINIRec.WriteFloat(sSecao, 'pIBSMun', gIBSMun.pIBSMun);
   AINIRec.WriteFloat(sSecao, 'vIBSMun', gIBSMun.vIBSMun);
 
-  AINIRec.WriteFloat(sSecao, 'pDif', gIBSMun.gDif.pDif);
-  AINIRec.WriteFloat(sSecao, 'vDif', gIBSMun.gDif.vDif);
+  if (gIBSMun.gDif.pDif > 0) and (ModelosDFe <> mdfNFeABI) then
+  begin
+    AINIRec.WriteFloat(sSecao, 'pDif', gIBSMun.gDif.pDif);
+    AINIRec.WriteFloat(sSecao, 'vDif', gIBSMun.gDif.vDif);
+  end;
 
-  AINIRec.WriteFloat(sSecao, 'vDevTrib', gIBSMun.gDevTrib.vDevTrib);
+  if (gIBSMun.gDevTrib.vDevTrib > 0) and (ModelosDFe <> mdfNFeABI) then
+  begin
+    AINIRec.WriteFloat(sSecao, 'pDevTrib', gIBSMun.gDevTrib.pDevTrib);
+    AINIRec.WriteFloat(sSecao, 'vDevTrib', gIBSMun.gDevTrib.vDevTrib);
+  end;
 
   AINIRec.WriteFloat(sSecao, 'pRedAliq', gIBSMun.gRed.pRedAliq);
   AINIRec.WriteFloat(sSecao, 'pAliqEfet', gIBSMun.gRed.pAliqEfet);
@@ -463,18 +581,25 @@ begin
   else
   begin
     if Idx2 = -1 then
-      sSecao := 'gCBS' + IntToStrZero(Idx1, 3)
+      sSecao := 'gCBS' + IntToStrZero(Idx1 + 1, 3)
     else
-      sSecao := 'gCBS' + IntToStrZero(Idx1, 2) + IntToStrZero(Idx2, 3);
+      sSecao := 'gCBS' + IntToStrZero(Idx1 + 1, 2) + IntToStrZero(Idx2 + 1, 3);
   end;
 
   AINIRec.WriteFloat(sSecao, 'pCBS', gCBS.pCBS);
   AINIRec.WriteFloat(sSecao, 'vCBS', gCBS.vCBS);
 
-  AINIRec.WriteFloat(sSecao, 'pDif', gCBS.gDif.pDif);
-  AINIRec.WriteFloat(sSecao, 'vDif', gCBS.gDif.vDif);
+  if (gCBS.gDif.pDif > 0) and (ModelosDFe <> mdfNFeABI) then
+  begin
+    AINIRec.WriteFloat(sSecao, 'pDif', gCBS.gDif.pDif);
+    AINIRec.WriteFloat(sSecao, 'vDif', gCBS.gDif.vDif);
+  end;
 
-  AINIRec.WriteFloat(sSecao, 'vDevTrib', gCBS.gDevTrib.vDevTrib);
+  if (gCBS.gDevTrib.vDevTrib > 0) and (ModelosDFe <> mdfNFeABI) then
+  begin
+    AINIRec.WriteFloat(sSecao, 'pDevTrib', gCBS.gDevTrib.pDevTrib);
+    AINIRec.WriteFloat(sSecao, 'vDevTrib', gCBS.gDevTrib.vDevTrib);
+  end;
 
   AINIRec.WriteFloat(sSecao, 'pRedAliq', gCBS.gRed.pRedAliq);
   AINIRec.WriteFloat(sSecao, 'pAliqEfet', gCBS.gRed.pAliqEfet);
@@ -490,9 +615,9 @@ begin
   else
   begin
     if Idx2 = -1 then
-      sSecao := 'gTribRegular' + IntToStrZero(Idx1, 3)
+      sSecao := 'gTribRegular' + IntToStrZero(Idx1 + 1, 3)
     else
-      sSecao := 'gTribRegular' + IntToStrZero(Idx1, 2) + IntToStrZero(Idx2, 3);
+      sSecao := 'gTribRegular' + IntToStrZero(Idx1 + 1, 2) + IntToStrZero(Idx2 + 1, 3);
   end;
 
   AINIRec.WriteString(sSecao, 'CSTReg', CSTIBSCBSToStr(gTribRegular.CSTReg));
@@ -516,9 +641,9 @@ begin
   else
   begin
     if Idx2 = -1 then
-      sSecao := 'gTribCompraGov' + IntToStrZero(Idx1, 3)
+      sSecao := 'gTribCompraGov' + IntToStrZero(Idx1 + 1, 3)
     else
-      sSecao := 'gTribCompraGov' + IntToStrZero(Idx1, 2) + IntToStrZero(Idx2, 3);
+      sSecao := 'gTribCompraGov' + IntToStrZero(Idx1 + 1, 2) + IntToStrZero(Idx2 + 1, 3);
   end;
 
   AINIRec.WriteFloat(sSecao, 'pAliqIBSUF', gTribCompraGov.pAliqIBSUF);
@@ -539,9 +664,9 @@ begin
   else
   begin
     if Idx2 = -1 then
-      sSecao := 'gEstornoCred' + IntToStrZero(Idx1, 3)
+      sSecao := 'gEstornoCred' + IntToStrZero(Idx1 + 1, 3)
     else
-      sSecao := 'gEstornoCred' + IntToStrZero(Idx1, 2) + IntToStrZero(Idx2, 3);
+      sSecao := 'gEstornoCred' + IntToStrZero(Idx1 + 1, 2) + IntToStrZero(Idx2 + 1, 3);
   end;
 
   AINIRec.WriteFloat(sSecao, 'vIBSEstCred', gEstornoCred.vIBSEstCred);
@@ -558,13 +683,17 @@ begin
   else
   begin
     if Idx2 = -1 then
-      sSecao := 'gALCZFMCBS' + IntToStrZero(Idx1, 3)
+      sSecao := 'gALCZFMCBS' + IntToStrZero(Idx1 + 1, 3)
     else
-      sSecao := 'gALCZFMCBS' + IntToStrZero(Idx1, 2) + IntToStrZero(Idx2, 3);
+      sSecao := 'gALCZFMCBS' + IntToStrZero(Idx1 + 1, 2) + IntToStrZero(Idx2 + 1, 3);
   end;
 
-  AINIRec.WriteString(sSecao, 'tpALCZFMCBS', tpALCZFMCBSToStr(gALCZFMCBS.tpALCZFMCBS) );
-  AINIRec.WriteString(sSecao, 'nProcSuframa', gALCZFMCBS.nProcSuframa);
+  if ModelosDFe in [mdfNFe, mdfNFCe, mdfNFeABI] then
+  begin
+    AINIRec.WriteString(sSecao, 'tpALCZFMCBS', tpALCZFMCBSToStr(gALCZFMCBS.tpALCZFMCBS));
+    AINIRec.WriteString(sSecao, 'nProcSuframa', gALCZFMCBS.nProcSuframa);
+  end;
+
   AINIRec.WriteFloat( sSecao, 'pAliqEfetRegCBS', gALCZFMCBS.pAliqEfetRegCBS);
   AINIRec.WriteFloat( sSecao, 'vTribRegCBS', gALCZFMCBS.vTribRegCBS);
 end;
@@ -579,6 +708,7 @@ begin
 
   Gerar_gIBSTot(AINIRec, IBSCBSTot.gIBS);
   Gerar_gCBSTot(AINIRec, IBSCBSTot.gCBS);
+  Gerar_gTribSNTot(AINIRec, IBSCBSTot.gTribSN);
   Gerar_gEstornoCredTot(AINIRec, IBSCBSTot.gEstornoCred);
 end;
 
@@ -644,6 +774,20 @@ begin
   AINIRec.WriteFloat(sSecao, 'vCBSEstCred', gEstornoCred.vCBSEstCred);
 end;
 
+procedure TDFeRTCIniWriter.Gerar_gTribSNTot(AINIRec: TMemIniFile;
+  gTribSN: TgTribSN);
+var
+  sSecao: string;
+begin
+  if (gTribSN.vIBSSN > 0) or (gTribSN.vCBSSN > 0) then
+  begin
+    sSecao := 'gTribSNTot';
+
+    AINIRec.WriteFloat(sSecao, 'vIBSSN', gTribSN.vIBSSN);
+    AINIRec.WriteFloat(sSecao, 'vCBSSN', gTribSN.vCBSSN);
+  end;
+end;
+
 procedure TDFeRTCIniWriter.Gerar_pgtoVinc(AINIRec: TMemIniFile;
   pgto: TpgtoCollection);
 var
@@ -661,6 +805,30 @@ begin
     AINIRec.WriteString(sSecao, 'tpMeioPgto', pgto[I].tpMeioPgto);
     AINIRec.WriteString(sSecao, 'CNPJReceb', pgto[I].CNPJReceb);
     AINIRec.WriteString(sSecao, 'CNPJBasePSP', pgto[I].CNPJBasePSP);
+  end;
+end;
+
+procedure TDFeRTCIniWriter.Gerar_gIBSCBSSemProcJur(AINIRec: TMemIniFile;
+  gIBSCBS: TgIBSCBSSemProcJud; Idx1, Idx2: Integer);
+var
+  sSecao: string;
+begin
+  if Idx1 = -1 then
+    sSecao := 'gIBSCBSSemProcJur'
+  else
+  begin
+    if Idx2 = -1 then
+      sSecao := 'gIBSCBSSemProcJur' + IntToStrZero(Idx1, 3)
+    else
+      sSecao := 'gIBSCBSSemProcJur' + IntToStrZero(Idx1, 2) + IntToStrZero(Idx2, 3);
+  end;
+
+  if (gIBSCBS.vBC > 0) then
+  begin
+    AINIRec.WriteFloat(sSecao, 'vBC', gIBSCBS.vBC);
+    AINIRec.WriteFloat(sSecao, 'vIBSUF', gIBSCBS.vIBSUF);
+    AINIRec.WriteFloat(sSecao, 'vIBSMun', gIBSCBS.vIBSMun);
+    AINIRec.WriteFloat(sSecao, 'vCBS', gIBSCBS.vCBS);
   end;
 end;
 
@@ -712,7 +880,7 @@ procedure TDFeRTCIniWriter.Gerar_ISel(AINIRec: TMemIniFile; ISel: TgIS;
 var
   sSecao: string;
 begin
-  sSecao := 'IS' + IntToStrZero(Idx, 3);
+  sSecao := 'IS' + IntToStrZero(Idx + 1, 3);
 
   //Usar string até a publicação de uma tabela de CSTs oficial para o IS
   //AINIRec.WriteString(sSecao, 'CSTIS', CSTISToStr(ISel.CSTIS));
@@ -731,7 +899,7 @@ procedure TDFeRTCIniWriter.Gerar_gIBSCBSMono(AINIRec: TMemIniFile;
 var
   sSecao: string;
 begin
-  sSecao := 'gIBSCBSMono' + IntToStrZero(Idx, 3);
+  sSecao := 'gIBSCBSMono' + IntToStrZero(Idx + 1, 3);
 
   AINIRec.WriteFloat(sSecao, 'vTotIBSMonoItem', IBSCBSMono.vTotIBSMonoItem);
   AINIRec.WriteFloat(sSecao, 'vTotCBSMonoItem', IBSCBSMono.vTotCBSMonoItem);
@@ -756,7 +924,7 @@ procedure TDFeRTCIniWriter.Gerar_gMonoPadraoIBSQtde(AINIRec: TMemIniFile;
 var
   sSecao: string;
 begin
-  sSecao := 'gMonoPadraoIBSQtde' + IntToStrZero(Idx, 3);
+  sSecao := 'gMonoPadraoIBSQtde' + IntToStrZero(Idx + 1, 3);
 
   AINIRec.WriteFloat(sSecao, 'qBCMono', gMonoPadrao.qBCMono);
   AINIRec.WriteFloat(sSecao, 'adRemIBS', gMonoPadrao.adRemIBS);
@@ -768,7 +936,7 @@ procedure TDFeRTCIniWriter.Gerar_gMonoRetenIBSQtde(AINIRec: TMemIniFile;
 var
   sSecao: string;
 begin
-  sSecao := 'gMonoRetenIBSQtde' + IntToStrZero(Idx, 3);
+  sSecao := 'gMonoRetenIBSQtde' + IntToStrZero(Idx + 1, 3);
 
   AINIRec.WriteFloat(sSecao, 'qBCMonoReten', gMonoReten.qBCMonoReten);
   AINIRec.WriteFloat(sSecao, 'adRemIBSReten', gMonoReten.adRemIBSReten);
@@ -780,7 +948,7 @@ procedure TDFeRTCIniWriter.Gerar_gMonoRetIBSQtde(AINIRec: TMemIniFile;
 var
   sSecao: string;
 begin
-  sSecao := 'gMonoRetIBSQtde' + IntToStrZero(Idx, 3);
+  sSecao := 'gMonoRetIBSQtde' + IntToStrZero(Idx + 1, 3);
 
   AINIRec.WriteFloat(sSecao, 'vIBSMonoRet', gMonoRet.vIBSMonoRet);
 end;
@@ -790,7 +958,7 @@ procedure TDFeRTCIniWriter.Gerar_gpBioDiferencaIBS(AINIRec: TMemIniFile;
 var
   sSecao: string;
 begin
-  sSecao := 'gpBioDiferencaIBS' + IntToStrZero(Idx, 3);
+  sSecao := 'gpBioDiferencaIBS' + IntToStrZero(Idx + 1, 3);
 
   AINIRec.WriteFloat(sSecao, 'qBCBioComb', gpBioDiferenca.qBCBioComb);
   AINIRec.WriteFloat(sSecao, 'vIBSDiferenca', gpBioDiferenca.vIBSDiferenca);
@@ -810,7 +978,7 @@ procedure TDFeRTCIniWriter.Gerar_gMonoPadraoIBSAliq(AINIRec: TMemIniFile;
 var
   sSecao: string;
 begin
-  sSecao := 'gMonoPadraoIBSAliq' + IntToStrZero(Idx, 3);
+  sSecao := 'gMonoPadraoIBSAliq' + IntToStrZero(Idx + 1, 3);
 
   AINIRec.WriteFloat(sSecao, 'vBCMono', gMonoPadrao.vBCMono);
   AINIRec.WriteFloat(sSecao, 'pAliqMonoUF', gMonoPadrao.pAliqMonoUF);
@@ -825,7 +993,7 @@ procedure TDFeRTCIniWriter.Gerar_gMonoRetenIBSAliq(AINIRec: TMemIniFile;
 var
   sSecao: string;
 begin
-  sSecao := 'gMonoRetenIBSAliq' + IntToStrZero(Idx, 3);
+  sSecao := 'gMonoRetenIBSAliq' + IntToStrZero(Idx + 1, 3);
 
   AINIRec.WriteFloat(sSecao, 'vBCMonoReten', gMonoReten.vBCMonoReten);
   AINIRec.WriteFloat(sSecao, 'pAliqMonoReten', gMonoReten.pAliqMonoReten);
@@ -837,7 +1005,7 @@ procedure TDFeRTCIniWriter.Gerar_gMonoRetIBSAliq(AINIRec: TMemIniFile;
 var
   sSecao: string;
 begin
-  sSecao := 'gMonoRetIBSAliq' + IntToStrZero(Idx, 3);
+  sSecao := 'gMonoRetIBSAliq' + IntToStrZero(Idx + 1, 3);
 
   AINIRec.WriteFloat(sSecao, 'vIBSMonoRet', gMonoRet.vIBSMonoRet);
 end;
@@ -856,7 +1024,7 @@ procedure TDFeRTCIniWriter.Gerar_gMonoPadraoCBSQtde(AINIRec: TMemIniFile;
 var
   sSecao: string;
 begin
-  sSecao := 'gMonoPadraoCBSQtde' + IntToStrZero(Idx, 3);
+  sSecao := 'gMonoPadraoCBSQtde' + IntToStrZero(Idx + 1, 3);
 
   AINIRec.WriteFloat(sSecao, 'qBCMono', gMonoPadrao.qBCMono);
   AINIRec.WriteFloat(sSecao, 'adRemCBS', gMonoPadrao.adRemCBS);
@@ -868,7 +1036,7 @@ procedure TDFeRTCIniWriter.Gerar_gMonoRetenCBSQtde(AINIRec: TMemIniFile;
 var
   sSecao: string;
 begin
-  sSecao := 'gMonoRetenCBSQtde' + IntToStrZero(Idx, 3);
+  sSecao := 'gMonoRetenCBSQtde' + IntToStrZero(Idx + 1, 3);
 
   AINIRec.WriteFloat(sSecao, 'qBCMonoReten', gMonoReten.qBCMonoReten);
   AINIRec.WriteFloat(sSecao, 'adRemCBSReten', gMonoReten.adRemCBSReten);
@@ -880,7 +1048,7 @@ procedure TDFeRTCIniWriter.Gerar_gMonoRetCBSQtde(AINIRec: TMemIniFile;
 var
   sSecao: string;
 begin
-  sSecao := 'gMonoRetCBSQtde' + IntToStrZero(Idx, 3);
+  sSecao := 'gMonoRetCBSQtde' + IntToStrZero(Idx + 1, 3);
 
   AINIRec.WriteFloat(sSecao, 'vCBSMonoRet', gMonoRet.vCBSMonoRet);
 end;
@@ -890,7 +1058,7 @@ procedure TDFeRTCIniWriter.Gerar_gpBioDiferencaCBS(AINIRec: TMemIniFile;
 var
   sSecao: string;
 begin
-  sSecao := 'gpBioDiferencaCBS' + IntToStrZero(Idx, 3);
+  sSecao := 'gpBioDiferencaCBS' + IntToStrZero(Idx + 1, 3);
 
   AINIRec.WriteFloat(sSecao, 'qBCBioComb', gpBioDiferenca.qBCBioComb);
   AINIRec.WriteFloat(sSecao, 'vIBSDiferenca', gpBioDiferenca.vCBSDiferenca);
@@ -910,7 +1078,7 @@ procedure TDFeRTCIniWriter.Gerar_gMonoPadraoCBSAliq(AINIRec: TMemIniFile;
 var
   sSecao: string;
 begin
-  sSecao := 'gMonoPadraoCBSAliq' + IntToStrZero(Idx, 3);
+  sSecao := 'gMonoPadraoCBSAliq' + IntToStrZero(Idx + 1, 3);
 
   AINIRec.WriteFloat(sSecao, 'vBCMono', gMonoPadrao.vBCMono);
   AINIRec.WriteFloat(sSecao, 'pAliqMonoCBS', gMonoPadrao.pAliqMonoCBS);
@@ -922,7 +1090,7 @@ procedure TDFeRTCIniWriter.Gerar_gMonoRetenCBSAliq(AINIRec: TMemIniFile;
 var
   sSecao: string;
 begin
-  sSecao := 'gMonoRetenCBSAliq' + IntToStrZero(Idx, 3);
+  sSecao := 'gMonoRetenCBSAliq' + IntToStrZero(Idx + 1, 3);
 
   AINIRec.WriteFloat(sSecao, 'vBCMonoReten', gMonoReten.vBCMonoReten);
   AINIRec.WriteFloat(sSecao, 'pAliqMonoReten', gMonoReten.pAliqMonoReten);
@@ -934,7 +1102,7 @@ procedure TDFeRTCIniWriter.Gerar_gMonoRetCBSAliq(AINIRec: TMemIniFile;
 var
   sSecao: string;
 begin
-  sSecao := 'gMonoRetCBSAliq' + IntToStrZero(Idx, 3);
+  sSecao := 'gMonoRetCBSAliq' + IntToStrZero(Idx + 1, 3);
 
   AINIRec.WriteFloat(sSecao, 'vCBSMonoRet', gMonoRet.vCBSMonoRet);
 end;
@@ -944,7 +1112,7 @@ procedure TDFeRTCIniWriter.Gerar_gTransfCred(AINIRec: TMemIniFile;
 var
   sSecao: string;
 begin
-  sSecao := 'gTransfCred' + IntToStrZero(Idx, 3);
+  sSecao := 'gTransfCred' + IntToStrZero(Idx + 1, 3);
 
   AINIRec.WriteFloat(sSecao, 'vIBS', gTransfCred.vIBS);
   AINIRec.WriteFloat(sSecao, 'vCBS', gTransfCred.vCBS);
@@ -955,7 +1123,7 @@ procedure TDFeRTCIniWriter.Gerar_gCredPresIBSZFM(AINIRec: TMemIniFile;
 var
   sSecao: string;
 begin
-  sSecao := 'gCredPresIBSZFM' + IntToStrZero(Idx, 3);
+  sSecao := 'gCredPresIBSZFM' + IntToStrZero(Idx + 1, 3);
 
   AINIRec.WriteString(sSecao, 'competApur', DateToStr(gCredPresIBSZFM.competApur));
   AINIRec.WriteString(sSecao, 'tpCredPresIBSZFM', TpCredPresIBSZFMToStr(gCredPresIBSZFM.tpCredPresIBSZFM));
@@ -967,7 +1135,7 @@ procedure TDFeRTCIniWriter.Gerar_gAjusteCompet(AINIRec: TMemIniFile;
 var
   sSecao: string;
 begin
-  sSecao := 'gAjusteCompet' + IntToStrZero(Idx, 3);
+  sSecao := 'gAjusteCompet' + IntToStrZero(Idx + 1, 3);
 
   AINIRec.WriteString(sSecao, 'competApur', DateToStr(gAjusteCompet.competApur));
   AINIRec.WriteFloat(sSecao, 'vIBS', gAjusteCompet.vIBS);
@@ -979,7 +1147,7 @@ procedure TDFeRTCIniWriter.Gerar_gCredPresOper(AINIRec: TMemIniFile;
 var
   sSecao: string;
 begin
-  sSecao := 'gCredPresOper' + IntToStrZero(Idx, 3);
+  sSecao := 'gCredPresOper' + IntToStrZero(Idx + 1, 3);
 
   AINIRec.WriteFloat(sSecao, 'vBCCredPres', gCredPresOper.vBCCredPres);
   AINIRec.WriteString(sSecao, 'cCredPres', cCredPresToStr(gCredPresOper.cCredPres));
@@ -997,7 +1165,7 @@ procedure TDFeRTCIniWriter.Gerar_gIBSCBSCredPres(
 var
   sSecao: string;
 begin
-  sSecao := Grupo + IntToStrZero(Idx, 3);
+  sSecao := Grupo + IntToStrZero(Idx + 1, 3);
 
   AINIRec.WriteFloat(sSecao, 'pCredPres', IBSCredPres.pCredPres);
 
@@ -1012,7 +1180,7 @@ procedure TDFeRTCIniWriter.Gerar_DFeReferenciado(AINIRec: TMemIniFile;
 var
   sSecao: string;
 begin
-  sSecao := 'DFeReferenciado' + IntToStrZero(Idx, 3);
+  sSecao := 'DFeReferenciado' + IntToStrZero(Idx + 1, 3);
 
   AINIRec.WriteString(sSecao, 'chaveAcesso', DFeReferenciado.chaveAcesso);
   AINIRec.WriteInteger(sSecao, 'nItem', DFeReferenciado.nItem);

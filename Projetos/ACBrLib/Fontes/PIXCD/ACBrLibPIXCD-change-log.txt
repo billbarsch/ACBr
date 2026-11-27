@@ -42,6 +42,18 @@ Símbolo : Significado
 [*]     : Recurso modificado/melhorado
 [-]     : Correção de Bug (assim esperamos)
 
+03/11/2026
+-- ACBrLibPIXCDConsoleMT.lpi, ACBrLibPIXCDConsoleMTDemo.lpi --
+[+] Adiciona suporte experimental a build Linux/ARM64
+[*] Erros conhecidos: https://gitlab.com/freepascal.org/fpc/source/-/work_items/39492
+   Por: doszapro
+
+15/09/2026
+-- ACBrLibPIXCDDataModule, ACBrLibPIXCDConsts, ACBrLibPIXCDConfig --
+[+] Inclusão da propriedade ArquivoPFX para o PSP Banrisul
+[+] Inclusão PSP CrediSIS
+    Por: Antonio Carlos Junior
+
 10/08/2026
 -- ACBrLibPIXCDConfig/ACBrLibPIXCDConsts/ACBrLibPIXCDDataModule --
 [+] Inclusão das propriedades URLProducao e URLSandBox

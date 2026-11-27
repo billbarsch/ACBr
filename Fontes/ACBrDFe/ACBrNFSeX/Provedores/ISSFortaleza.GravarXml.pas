@@ -77,6 +77,7 @@ type
     function GerarEnderecoEvento: TACBrXmlNode; override;
     function GerarEnderecoExteriorEvento: TACBrXmlNode; override;
     function GerarComercioExterior: TACBrXmlNode; override;
+    function GerarValores: TACBrXmlNode; override;
   end;
 
 implementation
@@ -121,6 +122,12 @@ begin
 
   Result.AppendChild(AddNode(tcStr, '#1', 'CodigoNbs', 1, 9, 0,
                                                    NFSe.Servico.CodigoNBS, ''));
+
+  Result.AppendChild(AddNode(tcStr, '#1', 'TipoRetencaoPisCofins', 1, 1, 0,
+         tpRetPisCofinsToStr(NFSe.Servico.Valores.tribFed.tpRetPisCofins), ''));
+
+  Result.AppendChild(AddNode(tcStr, '#1', 'TipoCstPisCofins', 2, 2, 0,
+                               CSTToStr(NFSe.Servico.Valores.tribFed.CST), ''));
 end;
 
 function TNFSeW_ISSFortaleza.GerarInfRps: TACBrXmlNode;
@@ -196,12 +203,10 @@ begin
   Result := CreateElement('Destinatario');
 
   if Dest.CNPJCPF <> '' then
-    Result.AppendChild(GerarCPFCNPJ(Dest.CNPJCPF))
-  else
-  if Dest.Nif <> '' then
-    Result.AppendChild(AddNode(tcStr, '#1', 'Nif', 1, 40, 1, Dest.Nif, ''))
-  else
-    Result.AppendChild(AddNode(tcStr, '#1', 'NaoNif', 1, 1, 1,
+    Result.AppendChild(GerarCPFCNPJ(Dest.CNPJCPF));
+
+  Result.AppendChild(AddNode(tcStr, '#1', 'Nif', 1, 40, 0, Dest.Nif, ''));
+  Result.AppendChild(AddNode(tcStr, '#1', 'NaoNif', 1, 1, 0,
                                                 NaoNIFToStr(Dest.cNaoNIF), ''));
 
   Result.AppendChild(AddNode(tcStr, '#1', 'Nome', 1, 300, 1, Dest.xNome, ''));
@@ -426,14 +431,11 @@ begin
   Result := CreateElement('Fornecedor');
 
   if fornec.CNPJCPF <> '' then
-    Result.AppendChild(GerarCPFCNPJ(fornec.CNPJCPF))
-  else
-  if fornec.Nif <> '' then
-    Result.AppendChild(AddNode(tcStr, '#1', 'Nif', 1, 40, 1,
-                                                     fornec.Nif, ''))
-  else
-    Result.AppendChild(AddNode(tcStr, '#1', 'NaoNif', 1, 1, 1,
-                                   NaoNIFToStr(fornec.cNaoNIF), ''));
+    Result.AppendChild(GerarCPFCNPJ(fornec.CNPJCPF));
+
+  Result.AppendChild(AddNode(tcStr, '#1', 'Nif', 1, 40, 0, fornec.Nif, ''));
+  Result.AppendChild(AddNode(tcStr, '#1', 'NaoNif', 1, 1, 0,
+                                              NaoNIFToStr(fornec.cNaoNIF), ''));
 
   Result.AppendChild(AddNode(tcStr, '#1', 'Nome', 1, 150, 1,
                                                              fornec.xNome, ''));
@@ -642,6 +644,14 @@ begin
     Result.AppendChild(AddNode(tcInt, '#1', 'Mdic', 1, 1, 1,
                                                  NFSe.Servico.comExt.mdic, ''));
   end;
+end;
+
+function TNFSeW_ISSFortaleza.GerarValores: TACBrXmlNode;
+begin
+ Result := inherited GerarValores;
+
+  Result.AppendChild(AddNode(tcDe2, '#28', 'BaseCalculoPisCofins', 1, 15, 0,
+                                NFSe.Servico.Valores.tribFed.vBCPisCofins, ''));
 end;
 
 end.

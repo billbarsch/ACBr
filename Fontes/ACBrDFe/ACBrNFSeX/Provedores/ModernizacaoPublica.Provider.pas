@@ -87,6 +87,7 @@ type
   protected
     procedure SetHeaders(aHeaderReq: THTTPHeader); override;
   public
+    function GerarNFSe(const ACabecalho, AMSG: String): string; override;
 
     function ConsultarNFSePorRps(const ACabecalho, AMSG: String): string; override;
 
@@ -129,6 +130,7 @@ implementation
 
 uses
   ACBrDFe.Conversao,
+  ACBrDFeUtil,
   ACBrUtil.Base,
   ACBrUtil.XMLHTML,
   ACBrUtil.Strings,
@@ -591,7 +593,7 @@ begin
 
             ANode := DocumentXml.Root.Childrens.FindAnyNs('infNFSe');
 
-            CodVerif := OnlyNumber(ObterConteudoTag(ANode.Attributes.Items['Id']));
+            CodVerif := RemoverLiteralChave(ObterConteudoTag(ANode.Attributes.Items['Id']));
             NumNFSe := ObterConteudoTag(ANode.Childrens.FindAnyNs('nNFSe'), tcStr);
             DataAut := ObterConteudoTag(ANode.Childrens.FindAnyNs('dhProc'), tcDatHor);
 
@@ -1031,6 +1033,25 @@ begin
       AnsiString(WSSenha))));
 
   aHeaderReq.AddHeader('Authorization', Auth);
+
+  ReqHeaders := aHeaderReq.Text;
+end;
+
+function TACBrNFSeXWebserviceModernizacaoPublicaAPIPropria.GerarNFSe(
+  const ACabecalho, AMSG: String): string;
+var
+  Request: string;
+begin
+    FPMsgOrig := AMSG;
+
+    Request := '<def:GerarNfse>';
+    Request := Request + '<Nfsecabecmsg>' + XmlToStr(ACabecalho) + '</Nfsecabecmsg>';
+    Request := Request + '<Nfsedadosmsg>' + XmlToStr(AMSG) + '</Nfsedadosmsg>';
+    Request := Request + '</def:GerarNfse>';
+
+    Result := Executar('', Request,
+                       ['GerarNfseReturn', 'GerarNfseResposta'],
+                       ['xmlns:def="http://DefaultNamespace"']);
 end;
 
 function TACBrNFSeXWebserviceModernizacaoPublicaAPIPropria.ConsultarNFSePorRps(
@@ -1038,8 +1059,6 @@ function TACBrNFSeXWebserviceModernizacaoPublicaAPIPropria.ConsultarNFSePorRps(
 var
   Request: string;
 begin
-//  if TACBrNFSeX(FPDFeOwner).Provider.ConfigGeral.Params.ParamTemValor('ServicosAPIPropria', 'ConsultarNFSeRps') then
-//  begin
     FPMsgOrig := AMSG;
 
     Request := '<def:ConsultarNfsePorRps>';
@@ -1050,9 +1069,6 @@ begin
     Result := Executar('', Request,
                        ['ConsultarNfsePorRpsReturn', 'ConsultarNfseRpsResposta'],
                        ['xmlns:def="http://DefaultNamespace"']);
-//  end
-//  else
-//    Result := inherited ConsultarNFSePorRps(ACabecalho, AMSG);
 end;
 
 function TACBrNFSeXWebserviceModernizacaoPublicaAPIPropria.TratarXmlRetornado(
