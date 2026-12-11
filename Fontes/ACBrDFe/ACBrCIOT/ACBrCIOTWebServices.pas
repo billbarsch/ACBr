@@ -158,7 +158,6 @@ uses
   ACBrUtil.FilesIO,
   ACBrUtil.XMLHTML,
   ACBrCIOT,
-  pcnGerador,
   pcnLeitor;
 
 { TCIOTWebService }
@@ -635,7 +634,9 @@ begin
         end;
       end;
   else //ieFrete
-    URL_WSDL := 'http://schemas.ipc.adm.br/efrete/pefV2/';
+    FPMimeType := 'text/xml; charset=utf-8';
+    FPSoapVersion := 'soap';
+
     FPSoapEnvelopeAtributtes := 'xmlns:' + FPSoapVersion + '="http://schemas.xmlsoap.org/soap/envelope/" ';
 
     case FContratos.Items[0].CIOT.Integradora.Operacao of
@@ -817,7 +818,8 @@ begin
           Acao      := 'AdicionarViagem';
 
           FPSoapEnvelopeAtributtes := FPSoapEnvelopeAtributtes +
-                ' xmlns:adic="http://schemas.ipc.adm.br/efrete/pefV2/' + Acao + '"';
+                ' xmlns:adic="http://schemas.ipc.adm.br/efrete/pefV2/' + Acao + '"' +
+                ' xmlns:obj2="http://schemas.ipc.adm.br/efrete/pef/objects"';
         end;
 
       opAdicionarPagamento:
@@ -827,7 +829,8 @@ begin
           Acao      := 'AdicionarPagamento';
 
           FPSoapEnvelopeAtributtes := FPSoapEnvelopeAtributtes +
-                ' xmlns:adic="http://schemas.ipc.adm.br/efrete/pefV2/' + Acao + '"';
+                ' xmlns:adic="http://schemas.ipc.adm.br/efrete/pefV2/' + Acao + '"' +
+                ' xmlns:obj2="http://schemas.ipc.adm.br/efrete/pef/objects"';
         end;
 
       opCancelarPagamento:

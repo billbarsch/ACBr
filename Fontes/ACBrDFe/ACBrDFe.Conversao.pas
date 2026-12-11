@@ -63,6 +63,8 @@ type
   TACBrTipoImpressao = (tiSemGeracao, tiRetrato, tiPaisagem, tiSimplificado,
                         tiNFCe, tiMsgEletronica, tiSimplificadoTipo2);
 
+  TGerargIBSCBSEgTribSN = (fggNunca, fggSempre, fggPelasRegrasNT, fggSomentegIBSCBS);
+
 const
   TACBrTipoImpressaoArrayStrings: array[TACBrTipoImpressao] of string = ('0', '1',
     '2', '3', '4', '5', '6');
@@ -335,13 +337,13 @@ type
   TCSTPis = (pis01, pis02, pis03, pis04, pis05, pis06, pis07, pis08, pis09,
              pis49, pis50, pis51, pis52, pis53, pis54, pis55, pis56, pis60,
              pis61, pis62, pis63, pis64, pis65, pis66, pis67, pis70, pis71,
-             pis72, pis73, pis74, pis75, pis98, pis99);
+             pis72, pis73, pis74, pis75, pis98, pis99, pisVazio);
 
 const
   TCSTPisArrayStrings: array[TCSTPis] of string = ('01', '02', '03', '04', '05',
     '06', '07', '08', '09', '49', '50', '51', '52', '53', '54', '55', '56', '60',
     '61', '62', '63', '64', '65', '66', '67', '70', '71', '72', '73', '74', '75',
-    '98', '99');
+    '98', '99', '');
 
   TCSTPisDescricaoArrayStrings: array[TCSTPis] of string = (
     '01 - Operação Tributável com Alíquota Básica',
@@ -376,20 +378,21 @@ const
     '74 - Operação de Aquisição sem Incidência da Contribuição',
     '75 - Operação de Aquisição por Substituição Tributária',
     '98 - Outras Operações de Entrada',
-    '99 - Outras Operações');
+    '99 - Outras Operações',
+    '');
 
 type
   // NFe e SAT
   TCSTCofins = (cof01, cof02, cof03, cof04, cof05, cof06, cof07, cof08, cof09,
                 cof49, cof50, cof51, cof52, cof53, cof54, cof55, cof56, cof60,
                 cof61, cof62, cof63, cof64, cof65, cof66, cof67, cof70, cof71,
-                cof72, cof73, cof74, cof75, cof98, cof99);
+                cof72, cof73, cof74, cof75, cof98, cof99, cofVazio);
 
 const
   TCSTCofinsArrayStrings: array[TCSTCofins] of string = ('01', '02', '03', '04',
     '05', '06', '07', '08', '09', '49', '50', '51', '52', '53', '54', '55', '56',
     '60', '61', '62', '63', '64', '65', '66', '67', '70', '71', '72', '73', '74',
-    '75', '98', '99');
+    '75', '98', '99', '');
 
   TCSTCofinsDescricaoArrayStrings: array[TCSTCofins] of string = (
     '01 - Operação Tributável com Alíquota Básica',
@@ -424,7 +427,8 @@ const
     '74 - Operação de Aquisição sem Incidência da Contribuição',
     '75 - Operação de Aquisição por Substituição Tributária',
     '98 - Outras Operações de Entrada',
-    '99 - Outras Operações');
+    '99 - Outras Operações',
+    '');
 
 type
   // CTe e MDFe
@@ -568,6 +572,15 @@ type
 const
   TtpNFDebitoArrayStrings: array[TtpNFDebito] of string = ('', '01', '02', '03',
     '04', '05', '06', '07', '08');
+
+type
+  TtpNFCredito = (tcNenhum, tcMultaJuros, tcApropriacaoCreditoPresumido, tcRetorno,
+                  tcReducaoValores, tcTransferenciaCreditoSucessao,
+                  tcRetornoRecusaParcial);
+
+const
+  TtpNFCreditoArrayStrings: array[TtpNFCredito] of string = ('', '01', '02', '03',
+    '04', '05', '06');
 
 type
   TtpEnteGov = (tcgNenhum, tcgUniao, tcgEstados, tcgDistritoFederal,
@@ -826,6 +839,9 @@ function CodigoMPToDescricao(const t: TCodigoMP): string;
 // Reforma Tributária
 function tpNFDebitoToStr(const t: TtpNFDebito): string;
 function StrTotpNFDebito(const s: string): TtpNFDebito;
+
+function tpNFCreditoToStr(const t: TtpNFCredito): string;
+function StrTotpNFCredito(const s: string): TtpNFCredito;
 
 function tpEnteGovToStr(const t: TtpEnteGov): string;
 function TryStrTotpEnteGov(const s: string; out Value: TtpEnteGov): Boolean;
@@ -1885,6 +1901,26 @@ begin
     end;
   end;
   raise EACBrException.CreateFmt('Valor string inválido para TtpNFDebito: %s', [s]);
+end;
+
+function tpNFCreditoToStr(const t: TtpNFCredito): string;
+begin
+  Result := TtpNFCreditoArrayStrings[t];
+end;
+
+function StrTotpNFCredito(const s: string): TtpNFCredito;
+var
+  idx: TtpNFCredito;
+begin
+  for idx:= Low(TtpNFCreditoArrayStrings) to High(TtpNFCreditoArrayStrings) do
+  begin
+    if(TtpNFCreditoArrayStrings[idx] = s)then
+    begin
+      Result := idx;
+      exit;
+    end;
+  end;
+  raise EACBrException.CreateFmt('Valor string inválido para TtpNFCredito: %s', [s]);
 end;
 
 function tpEnteGovToStr(const t: TtpEnteGov): string;

@@ -39,7 +39,39 @@ Símbolo : Significado
 [*]     : Recurso modificado/melhorado
 [-]     : Correção de Bug (assim esperamos)
 
+07/12/2026
+-- ACBrDFeReport --
+[+] ACBR-10308 - Adicionada a propriedade FrenteVerso (default False) para imprimir em
+    frente e verso (duplex), quando a impressora suportar.
 
+-- ACBrDFeReportFortes --
+[*] ACBR-10308 - AjustarReport passa a usar a propriedade FrenteVerso no RLPrinter.Duplex.
+  Por: Daniel de Morais InfoCotidiano
+
+03/12/2026
+-- ACBrDFe.Conversao --
+[+] Adiciona novo valor fggSomentegIBSCBS para o tipo TGerargIBSCBSEgTribSN.
+   Por: Alex Heinen
+   Veja: https://www.projetoacbr.com.br/forum/topic/96380-gerargibscbsegtribsn-fggsempre-padr%C3%A3o-gera-gtribsn-e-quebra-a-valida%C3%A7%C3%A3o-ap%C3%B3s-a-prorroga%C3%A7%C3%A3o-da-nt-2026005/ 
+
+02/12/2026
+-- ACBrDFe.Conversao --
+[+] Os tipos: TtpNFCredito e TtpNFCreditoArrayStrings e as funções: tpNFCreditoToStr e
+    StrTotpNFCredito foram movidas pois na NFSe também vai utilizar os tipos de Crédito e
+    Débito, assim tudo fica definido em uma única unit.
+  Por: Italo Giurizzato Junior
+
+01/12/2026
+-- ACBrDFe.Conversao --
+[+] Criado o Tipo TGerargIBSCBSEgTribSN que será usado no controle da geração dos grupos:
+    gIBSCBS e gTribSN. Acrescentado o enumerado pisVazio e cofVazio que serão utilizados
+    quando os respectivos tributos forem extintos e a geração no XML não for necessária.
+  Por: Italo Giurizzato Junior/Diego Foliei
+-- ACBrDFe.RTC.XmlWriter --
+[+] Renomeado as propriedades GerarGIBSSNZerado e GerarGCBSSNZerado para GerargIBSSN e GerargCBSSN 
+    respectivamente, elas são utilizadas para controlar a geração dos grupos gTribSN, gIBSSN e
+    gCBSSN e do gTribSN (grupo de totais).
+  Por: Italo Giurizzato Junior/Diego Foliei
 
 27/11/2026
 -- ACBrDFe.RTC.XmlWriter --
@@ -80,7 +112,7 @@ Símbolo : Significado
 18/11/2026
 -- ACBrDFe.RTC.XmlWriter --
 [-] Ajuste visando a correta geração do elemento gTribSN que tem ordem diferente dependendo do DFe no grupo IBSCBSTot.
-   Por: Diego Folieni
+   Por: Diego Foliei
 
 17/11/2026
 -- ACBrDFeXsLibXml2 --
