@@ -119,6 +119,7 @@ type
   public
     function GetSchemaPath: string; override;
     function VersaoXMLAmbiente: string;
+    function UsaVersaoXMLPorAmbiente: Boolean;
 
     function RegimeEspecialTributacaoToStr(const t: TnfseRegimeEspecialTributacao): string; override;
     function StrToRegimeEspecialTributacao(out ok: boolean; const s: string): TnfseRegimeEspecialTributacao; override;
@@ -1534,8 +1535,14 @@ procedure TACBrNFSeProviderPadraoNacional.ValidarSchema(
 begin
   if aMetodo in [tmGerar, tmEnviarEvento] then
   begin
-    ConfigSchemas.GerarNFSe := 'DPS_v' + VersaoXMLAmbiente + '.xsd';
-    ConfigSchemas.EnviarEvento := 'pedRegEvento_v' + VersaoXMLAmbiente + '.xsd';
+    // O override de schema existe apenas para o emissor do Padrao Nacional
+    // seguir a versao da NT do ambiente. Provedores municipais de API propria
+    // (ISSNet e demais) herdam esta classe e continuam no schema deles.
+    if UsaVersaoXMLPorAmbiente then
+    begin
+      ConfigSchemas.GerarNFSe := 'DPS_v' + VersaoXMLAmbiente + '.xsd';
+      ConfigSchemas.EnviarEvento := 'pedRegEvento_v' + VersaoXMLAmbiente + '.xsd';
+    end;
 
     inherited ValidarSchema(Response, aMetodo);
   end;
@@ -1574,11 +1581,25 @@ begin
   end;
 end;
 
+function TACBrNFSeProviderPadraoNacional.UsaVersaoXMLPorAmbiente: Boolean;
+begin
+  // Somente o emissor do Padrao Nacional troca a versao do XML pelo ambiente.
+  // PadraoNacional tambem e classe base de provedores municipais (ISSNet, EL,
+  // Betha e outros): para eles a versao continua sendo a de Configuracoes.Geral.
+  Result := TACBrNFSeX(FAOwner).Configuracoes.Geral.Provedor = proPadraoNacional;
+end;
+
 function TACBrNFSeProviderPadraoNacional.VersaoXMLAmbiente: string;
 var
   Ok: Boolean;
   xVersaoNT: string;
 begin
+  if not UsaVersaoXMLPorAmbiente then
+  begin
+    Result := VersaoNFSeToStr(TACBrNFSeX(FAOwner).Configuracoes.Geral.Versao);
+    Exit;
+  end;
+
   if TACBrNFSeX(FAOwner).Configuracoes.WebServices.Ambiente = taProducao then
     xVersaoNT := ConfigWebServices.Producao.VersaoNT
   else
@@ -1597,7 +1618,7 @@ begin
 
   xVersao := VersaoNFSeToStr(TACBrNFSeX(FAOwner).Configuracoes.Geral.Versao);
 
-  if VersaoXMLAmbiente <> xVersao then
+  if UsaVersaoXMLPorAmbiente and (VersaoXMLAmbiente <> xVersao) then
     Result := PathWithDelim(ExtractFilePath(ExcludeTrailingPathDelimiter(Result)) +
                             VersaoXMLAmbiente);
 
