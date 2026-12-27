@@ -44,6 +44,70 @@ Símbolo : Significado
 [*]     : Recurso modificado/melhorado
 [-]     : Correção de Bug (assim esperamos)
 
+18/12/2026
+
+-- ACBrNFeWebServices --
+[-] ACBR-10319 - Realizadas alteraþ§es visando enviar os eventos e a consulta quando se tratar de 
+    um Contribuinte Exclusivo do IBS/CBS.
+[-] Realizadas alteraþ§es visando enviar os eventos de VinculaþÒo de Pagamento e seu Cancelamento para
+    a SEFAZ-Virtual do RS.
+   Por: Italo Giurizzato Junior
+
+16/12/2026
+-- ACBrNFe.JSONWriter/ACBrNFe.JSONReader --
+[+] ACBR-10381 - GerarJSON/LoadFromJSON passam a gravar e ler os grupos gPgtoVinc (pagamentos
+    vinculados), IBSCBS.gEstornoCred, IBSCBS.gCredPresOper (com gIBSCredPres/gCBSCredPres) e
+    IBSCBSTot.gEstornoCred, com as mesmas condiþ§es do XML (gPgtoVinc Ú um array de pagamentos).
+  Por: Elton Barbosa
+
+-- ACBrNFe.JSONWriter/ACBrNFe.JSONReader --
+[-] ACBR-10381 - GerarJSON/LoadFromJSON: corrigida a troca entre pCredPresumido e vCredPresumido na
+    leitura; PIS Outr passa a gravar os valores (antes s¾ o CST), como o XmlWriter; PIS Qtde grava a
+    chave vAliqProd (antes "vAlidProd", ainda aceita na leitura); exporta passa a gravar e ler as
+    tags do leiaute 3.10+ (UFSaidaPais, xLocExporta, xLocDespacho); passam a ser gravados e lidos
+    ide.dPrevEntrega, prod.tpCredPresIBSZFM e IBSCBS.indDoacao.
+  Por: Elton Barbosa
+
+-- ACBrNFe.IniWriter --
+[-] ACBR-10380 - GerarNFeIni: Retirada passa a gravar xNome, CEP, cPais, xPais, fone, email e IE
+    (como a Entrega), e DI.vAFRMM passa a ser gravado tambÚm fora da via marÝtima quando > 0.
+    O INI tambÚm passa a ter refDFeAnt, gTribCompraGov e gMono (ver ACBrDFe-change-log, ACBR-10380).
+  Por: Elton Barbosa
+
+-- ACBrNFe.XmlReader/ACBrNFe.IniReader --
+[-] ACBR-10382 - NFref: a leitura do XML preserva o modelo da NF de produtor (refNFP/mod "04", antes
+    lido como "4"), e a leitura do INI do cupom fiscal referenciado (RefECF) passa a aceitar tambÚm
+    a chave "modelo", gravada pelo IniWriter ("mod" e "ModECF" continuam com precedÛncia).
+  Por: Elton Barbosa
+
+-- ACBrNFe --
+[-] ACBR-10383 - GravarStream (anexo do EnviarEmailEvento) passa a gerar o evento com as opþ§es do
+    componente (RetirarAcentos, RetirarEspacos, IdentarXML, FormatoAlerta, QuebradeLinha) e a versÒo
+    do serviþo de evento (que tambÚm passa a ser usada em verEvento, como no envio), e grava o XML
+    em UTF-8. Antes saÝa versao="", os acentos eram removidos e, no Delphi, o XML declarado UTF-8
+    era gravado em ANSI.
+  Por: Elton Barbosa
+
+
+11/12/2026
+-- ACBrNFe.Conversao --
+[*] ACBR-10399 - StrToindBemMovelUsado passa a aceitar "0" como ibmuNenhum (compatibilidade com o
+    TIndicadorEx anterior e com os wrappers da ACBrLib).
+-- ACBrNFe.Classes --
+[*] ACBR-10399 - ATENÃ?O: quebra de compatibilidade (NT 2025.002-RTC v1.60/1.61).
+    - Det[i].Prod.indBemMovelUsado passou de TIndicadorEx (tieNenhum/tieSim/tieNao) para
+      TindBemMovelUsado (ibmuNenhum, ibmuAquisicao, ibmuVenda, ibmuRevenda).
+      No INI/XML o valor "1" passa a significar AquisiþÒo.
+    - Det[i].DFeReferenciado passou a ser uma lista (TDFeReferenciadoCollection).
+      Antes: DFeReferenciado.chaveAcesso := ...; DFeReferenciado.nItem := ...;
+      Agora: with DFeReferenciado.New do begin chaveAcesso := ...; nItem := ...; end;
+    - INI: a lista usa as seþ§es [DFeReferenciadoNNNII] (NNN = item, II = ocorrÛncia).
+      A seþÒo anterior [DFeReferenciadoNNN] continua sendo lida quando a nova nÒo existir.
+    - JSON: DFeReferenciado passou de objeto para array (o objeto anterior continua sendo lido).
+  Por: Alexandre Paula
+
+
+
 11/12/2026
 -- ACBrNFe.Classes --
 [-] ACBR-10399 - Corrigido o Assign e o setter de DFeReferenciado, que compartilhavam os itens entre duas listas (liberação dupla).
